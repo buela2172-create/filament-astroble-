@@ -131,6 +131,17 @@
     updateHUD();
   }
 
+  function updateRingControlStates() {
+    const groups = ringControlsEl.querySelectorAll(".ring-control-group");
+    groups.forEach((group, idx) => {
+      const ring = ringsState[idx];
+      if (!ring) return;
+      const aligned = isRingAligned(ring);
+      group.classList.toggle("ring-aligned", aligned);
+      group.classList.toggle("ring-misaligned", !aligned);
+    });
+  }
+
   function drawTargetReference() {
     const w = targetCanvas.width;
     const h = targetCanvas.height;
@@ -205,6 +216,7 @@
       group.append(label, ccwBtn, cwBtn);
       ringControlsEl.appendChild(group);
     });
+    updateRingControlStates();
   }
 
   function updateHUD() {
@@ -218,6 +230,13 @@
 
   function modSlots(n) {
     return ((n % SLOTS) + SLOTS) % SLOTS;
+  }
+
+  function isRingAligned(ring) {
+    const lvl = LEVELS[currentLevelIdx];
+    return lvl.outerStars.every((starSlot) =>
+      ring.nodes.some((offset) => modSlots(ring.slot + offset) === starSlot)
+    );
   }
 
   function isRayAligned(starSlot) {
@@ -266,6 +285,7 @@
     ringsState[ringIdx].slot = modSlots(ringsState[ringIdx].slot + dir);
     moves += 1;
     updateHUD();
+    updateRingControlStates();
     checkWin();
   }
 
@@ -499,15 +519,24 @@
       }
 
       const isHovered = idx === hoveredRingIdx && !levelWon;
+      const ringAligned = isRingAligned(ring);
 
       ctx.save();
       ctx.translate(CX, CY);
       ctx.rotate(ring.visualAngle);
 
-      // Ring body
-      ctx.strokeStyle = isHovered ? "#ffd97d" : "#c79438";
+      // Ring body (cyan/gold when aligned, warm coral/amber tint when misaligned during play)
+      if (isHovered) {
+        ctx.strokeStyle = "#ffd97d";
+        ctx.shadowColor = "rgba(255, 217, 125, 0.65)";
+      } else if (!isMenuVisible && !ringAligned) {
+        ctx.strokeStyle = "#d97b54";
+        ctx.shadowColor = "rgba(255, 107, 107, 0.35)";
+      } else {
+        ctx.strokeStyle = "#c79438";
+        ctx.shadowColor = "rgba(212, 164, 72, 0.25)";
+      }
       ctx.lineWidth = isHovered ? 5 : 3.5;
-      ctx.shadowColor = isHovered ? "rgba(255, 217, 125, 0.6)" : "rgba(212, 164, 72, 0.25)";
       ctx.shadowBlur = isHovered ? 14 : 6;
       ctx.beginPath();
       ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);

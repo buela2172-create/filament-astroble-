@@ -336,6 +336,17 @@ kbd {
   border: 1px solid var(--border-gold);
   border-radius: 8px;
   padding: 5px 10px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ring-control-group.ring-aligned {
+  border-color: rgba(142, 246, 255, 0.65);
+  box-shadow: 0 0 10px rgba(142, 246, 255, 0.2);
+}
+
+.ring-control-group.ring-misaligned {
+  border-color: rgba(255, 107, 107, 0.55);
+  box-shadow: 0 0 8px rgba(255, 107, 107, 0.18);
 }
 
 .ring-control-label {
