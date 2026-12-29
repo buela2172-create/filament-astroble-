@@ -349,6 +349,19 @@ kbd {
   box-shadow: 0 0 8px rgba(255, 107, 107, 0.18);
 }
 
+.ring-control-group.ring-locked {
+  border-color: rgba(179, 136, 255, 0.85);
+  box-shadow: 0 0 12px rgba(179, 136, 255, 0.35);
+  opacity: 0.8;
+}
+
+.emp-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #d1b3ff;
+  margin-left: 2px;
+}
+
 .ring-control-label {
   font-size: 0.78rem;
   font-weight: 600;

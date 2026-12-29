@@ -111,12 +111,16 @@
   let levelWon = false;
   let ringsState = [];
   let particles = [];
+  let empLockedRingIdx = -1;
+  let empUnlockAt = 0;
+  let empIntervalId = null;
 
   function loadLevel(idx) {
     currentLevelIdx = (idx + LEVELS.length) % LEVELS.length;
     const lvl = LEVELS[currentLevelIdx];
     moves = 0;
     levelWon = false;
+    clearEmpLock();
     winOverlay.classList.add("hidden");
 
     ringsState = lvl.rings.map((r) => ({
@@ -131,14 +135,60 @@
     updateHUD();
   }
 
+  function clearEmpLock() {
+    empLockedRingIdx = -1;
+    empUnlockAt = 0;
+    if (empIntervalId) {
+      clearInterval(empIntervalId);
+      empIntervalId = null;
+    }
+    updateRingControlStates();
+  }
+
+  function triggerEmpLock() {
+    if (levelWon || ringsState.length < 2) return;
+    empLockedRingIdx = Math.floor(Math.random() * ringsState.length);
+    empUnlockAt = Date.now() + 4000;
+    updateRingControlStates();
+
+    if (empIntervalId) clearInterval(empIntervalId);
+    empIntervalId = setInterval(() => {
+      if (Date.now() >= empUnlockAt || levelWon) {
+        clearEmpLock();
+      } else {
+        updateRingControlStates();
+      }
+    }, 250);
+  }
+
   function updateRingControlStates() {
     const groups = ringControlsEl.querySelectorAll(".ring-control-group");
+    const now = Date.now();
     groups.forEach((group, idx) => {
       const ring = ringsState[idx];
       if (!ring) return;
       const aligned = isRingAligned(ring);
-      group.classList.toggle("ring-aligned", aligned);
-      group.classList.toggle("ring-misaligned", !aligned);
+      const locked = idx === empLockedRingIdx && now < empUnlockAt;
+      group.classList.toggle("ring-aligned", aligned && !locked);
+      group.classList.toggle("ring-misaligned", !aligned && !locked);
+      group.classList.toggle("ring-locked", locked);
+
+      group.querySelectorAll("button").forEach((btn) => {
+        btn.disabled = locked;
+      });
+
+      let badge = group.querySelector(".emp-badge");
+      if (locked) {
+        const secs = Math.ceil((empUnlockAt - now) / 1000);
+        if (!badge) {
+          badge = document.createElement("span");
+          badge.className = "emp-badge";
+          group.appendChild(badge);
+        }
+        badge.textContent = `⚡${secs}s`;
+      } else if (badge) {
+        badge.remove();
+      }
     });
   }
 
@@ -282,11 +332,15 @@
 
   function rotateRing(ringIdx, dir) {
     if (levelWon || ringIdx < 0 || ringIdx >= ringsState.length) return;
+    if (ringIdx === empLockedRingIdx && Date.now() < empUnlockAt) return;
     ringsState[ringIdx].slot = modSlots(ringsState[ringIdx].slot + dir);
     moves += 1;
     updateHUD();
     updateRingControlStates();
     checkWin();
+    if (!levelWon && moves % 3 === 0) {
+      triggerEmpLock();
+    }
   }
 
   function getRingAtPoint(x, y) {
@@ -520,13 +574,17 @@
 
       const isHovered = idx === hoveredRingIdx && !levelWon;
       const ringAligned = isRingAligned(ring);
+      const isEmpLocked = idx === empLockedRingIdx && Date.now() < empUnlockAt;
 
       ctx.save();
       ctx.translate(CX, CY);
       ctx.rotate(ring.visualAngle);
 
-      // Ring body (cyan/gold when aligned, warm coral/amber tint when misaligned during play)
-      if (isHovered) {
+      // Ring body (EMP-locked purple, hovered gold, misaligned coral, or default gold)
+      if (isEmpLocked) {
+        ctx.strokeStyle = "#b388ff";
+        ctx.shadowColor = "rgba(179, 136, 255, 0.7)";
+      } else if (isHovered) {
         ctx.strokeStyle = "#ffd97d";
         ctx.shadowColor = "rgba(255, 217, 125, 0.65)";
       } else if (!isMenuVisible && !ringAligned) {
