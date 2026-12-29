@@ -45,12 +45,11 @@
   // outerStars: [slotIndex] fixed glowing stars on the celestial rim
   const LEVELS = [
     {
-      name: "Twin Meridian",
-      par: 3,
+      name: "First Light",
+      par: 2,
       outerStars: [0, 4],
       rings: [
-        { radius: 95, startSlot: 2, nodes: [0, 4] },
-        { radius: 165, startSlot: 1, nodes: [0, 4] }
+        { radius: 135, startSlot: 2, nodes: [0, 4] }
       ]
     },
     {
