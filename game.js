@@ -846,6 +846,17 @@
     requestAnimationFrame(render);
   }
 
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "r" || e.key === "R") {
+      if (menuOverlay.classList.contains("hidden")) {
+        loadLevel(currentLevelIdx);
+      }
+    } else if (e.key === "Escape") {
+      const isMenuHidden = menuOverlay.classList.contains("hidden");
+      showOverlay(isMenuHidden ? menuOverlay : null);
+    }
+  });
+
   loadLevel(1);
   requestAnimationFrame(render);
 })();
