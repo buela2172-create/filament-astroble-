@@ -33,6 +33,7 @@
   const menuBtn = document.getElementById("menu-btn");
   const pauseBtn = document.getElementById("pause-btn");
   const resumeBtn = document.getElementById("resume-btn");
+  const pauseRestartBtn = document.getElementById("pause-restart-btn");
   const pauseMenuBtn = document.getElementById("pause-menu-btn");
 
   const nextLevelBtn = document.getElementById("next-level-btn");
@@ -620,6 +621,10 @@
     }
   });
   resumeBtn.addEventListener("click", () => showOverlay(null));
+  pauseRestartBtn.addEventListener("click", () => {
+    loadLevel(currentLevelIdx);
+    showOverlay(null);
+  });
   pauseMenuBtn.addEventListener("click", () => showOverlay(menuOverlay));
 
   function drawStar(x, y, radius, glowColor, coreColor, pulse = 1) {
