@@ -83,8 +83,10 @@
       ]
     },
     {
-      name: "CelestialNexus",
+      name: "Celestial Nexus (Final)",
       par: 7,
+      heatGain: 28,
+      empInterval: 2,
       outerStars: [0, 1, 3, 4, 6],
       rings: [
         { radius: 80, startSlot: 2, nodes: [0, 1, 3, 4, 6] },
@@ -354,7 +356,8 @@
     updateHUD();
     updateRingControlStates();
     checkWin();
-    if (!levelWon && currentLevelIdx >= 2 && moves % 3 === 0) {
+    const empFreq = LEVELS[currentLevelIdx].empInterval || 3;
+    if (!levelWon && currentLevelIdx >= 2 && moves % empFreq === 0) {
       triggerEmpLock();
     }
   }
