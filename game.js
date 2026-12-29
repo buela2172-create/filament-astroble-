@@ -324,14 +324,26 @@
 
     const lvl = LEVELS[currentLevelIdx];
 
-    // 2. Outer celestial rim
+    // 2. Outer celestial astrolabe bezel
     ctx.save();
-    ctx.strokeStyle = "rgba(212, 164, 72, 0.22)";
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 8]);
+    ctx.strokeStyle = "rgba(255, 217, 125, 0.28)";
+    ctx.shadowColor = "rgba(255, 217, 125, 0.35)";
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
     ctx.beginPath();
     ctx.arc(CX, CY, 275, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Cardinal astrolabe ticks
+    for (let c = 0; c < 8; c++) {
+      const ca = c * STEP_RAD - Math.PI / 2;
+      ctx.beginPath();
+      ctx.moveTo(CX + Math.cos(ca) * 267, CY + Math.sin(ca) * 267);
+      ctx.lineTo(CX + Math.cos(ca) * 283, CY + Math.sin(ca) * 283);
+      ctx.stroke();
+    }
     ctx.restore();
 
     // 3. Filaments for aligned rays
@@ -365,13 +377,20 @@
     });
 
     // 4. Golden astrolabe rings
+    const isMenuVisible = !menuOverlay.classList.contains("hidden");
     ringsState.forEach((ring, idx) => {
-      const targetAngle = ring.slot * STEP_RAD;
-      // Smooth angular interpolation
-      let diff = targetAngle - ring.visualAngle;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      ring.visualAngle += diff * 0.2;
+      if (isMenuVisible) {
+        // Gentle ambient rotation on the main menu
+        const dir = idx % 2 === 0 ? 1 : -1;
+        ring.visualAngle += dir * (0.0025 + idx * 0.0012);
+      } else {
+        const targetAngle = ring.slot * STEP_RAD;
+        // Smooth angular interpolation
+        let diff = targetAngle - ring.visualAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        ring.visualAngle += diff * 0.2;
+      }
 
       const isHovered = idx === hoveredRingIdx && !levelWon;
 
@@ -436,8 +455,17 @@
       );
     });
 
-    // 6. Central astrolabe sun/core star
-    drawStar(CX, CY, 13, "rgba(255, 217, 125, 0.75)", "#fff7dc", pulse);
+    // 6. Central astrolabe sun/core star with rotating corona
+    ctx.save();
+    ctx.translate(CX, CY);
+    ctx.rotate(time * 0.0005);
+    ctx.strokeStyle = "rgba(255, 217, 125, 0.4)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    drawStar(CX, CY, 15, "rgba(255, 217, 125, 0.85)", "#fff9e6", pulse);
 
     // 7. Celebration particles
     particles = particles.filter((p) => p.life > 0.02);
@@ -456,6 +484,6 @@
     requestAnimationFrame(render);
   }
 
-  loadLevel(0);
+  loadLevel(1);
   requestAnimationFrame(render);
 })();
