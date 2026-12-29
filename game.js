@@ -53,13 +53,12 @@
       ]
     },
     {
-      name: "Triad of Dawn",
-      par: 4,
-      outerStars: [0, 3, 6],
+      name: "Twin Meridian",
+      par: 3,
+      outerStars: [0, 2, 4],
       rings: [
-        { radius: 90, startSlot: 3, nodes: [0, 3, 6] },
-        { radius: 155, startSlot: 5, nodes: [0, 3, 6] },
-        { radius: 220, startSlot: 1, nodes: [0, 3, 6] }
+        { radius: 100, startSlot: 2, nodes: [0, 2, 4] },
+        { radius: 170, startSlot: 7, nodes: [0, 2, 4] }
       ]
     },
     {
