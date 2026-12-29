@@ -73,13 +73,13 @@
     },
     {
       name: "The Golden Crown",
-      par: 6,
-      outerStars: [1, 3, 5, 7],
+      par: 5,
+      heatGain: 32,
+      outerStars: [0, 2, 4, 6],
       rings: [
-        { radius: 80, startSlot: 4, nodes: [1, 3, 5, 7] },
-        { radius: 135, startSlot: 2, nodes: [1, 3, 5, 7] },
-        { radius: 190, startSlot: 6, nodes: [1, 3, 5, 7] },
-        { radius: 245, startSlot: 3, nodes: [1, 3, 5, 7] }
+        { radius: 90, startSlot: 2, nodes: [0, 2, 4, 6] },
+        { radius: 155, startSlot: 6, nodes: [0, 2, 4, 6] },
+        { radius: 220, startSlot: 4, nodes: [0, 2, 4, 6] }
       ]
     },
     {
@@ -348,7 +348,8 @@
     if (ringIdx === empLockedRingIdx && Date.now() < empUnlockAt) return;
     ringsState[ringIdx].slot = modSlots(ringsState[ringIdx].slot + dir);
     moves += 1;
-    heat = Math.min(100, heat + 18);
+    const heatStep = LEVELS[currentLevelIdx].heatGain || 18;
+    heat = Math.min(100, heat + heatStep);
     updateHeatBar();
     updateHUD();
     updateRingControlStates();
