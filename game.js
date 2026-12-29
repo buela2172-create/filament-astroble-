@@ -14,6 +14,10 @@
   const winOverlay = document.getElementById("win-overlay");
   const winTitle = document.getElementById("win-title");
   const winSummary = document.getElementById("win-summary");
+  const victoryOverlay = document.getElementById("victory-overlay");
+  const victorySummary = document.getElementById("victory-summary");
+  const victoryReplayBtn = document.getElementById("victory-replay-btn");
+  const victoryMenuBtn = document.getElementById("victory-menu-btn");
 
   const menuOverlay = document.getElementById("menu-overlay");
   const instructionsOverlay = document.getElementById("instructions-overlay");
@@ -216,6 +220,7 @@
     updateHeatBar();
     updateTimerDisplay();
     winOverlay.classList.add("hidden");
+    victoryOverlay.classList.add("hidden");
 
     ringsState = lvl.rings.map((r) => ({
       radius: r.radius,
@@ -432,11 +437,18 @@
 
       spawnCelebration();
       playWinSfx();
-      winTitle.textContent = `Success! ${lvl.name}`;
-      winSummary.textContent = `Matched in ${moves} moves (${formatTime(elapsedSeconds)}) · +${completionBonus} pts · Total: ${score}`;
-      setTimeout(() => {
-        winOverlay.classList.remove("hidden");
-      }, 450);
+      if (currentLevelIdx === LEVELS.length - 1) {
+        victorySummary.textContent = `You aligned all 5 constellations! Final Score: ${score} pts (${moves} moves, ${formatTime(elapsedSeconds)}).`;
+        setTimeout(() => {
+          victoryOverlay.classList.remove("hidden");
+        }, 450);
+      } else {
+        winTitle.textContent = `Success! ${lvl.name}`;
+        winSummary.textContent = `Matched in ${moves} moves (${formatTime(elapsedSeconds)}) · +${completionBonus} pts · Total: ${score}`;
+        setTimeout(() => {
+          winOverlay.classList.remove("hidden");
+        }, 450);
+      }
     }
   }
 
@@ -548,6 +560,16 @@
   prevLevelBtn.addEventListener("click", () => loadLevel(currentLevelIdx - 1));
   resetBtn.addEventListener("click", () => loadLevel(currentLevelIdx));
   nextNavBtn.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
+  victoryReplayBtn.addEventListener("click", () => {
+    score = 0;
+    loadLevel(0);
+    showOverlay(null);
+  });
+  victoryMenuBtn.addEventListener("click", () => {
+    score = 0;
+    victoryOverlay.classList.add("hidden");
+    showOverlay(menuOverlay);
+  });
 
   function showOverlay(target) {
     [menuOverlay, instructionsOverlay, levelsOverlay].forEach((el) => {
