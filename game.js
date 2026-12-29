@@ -3,6 +3,7 @@
   const ctx = canvas.getContext("2d");
 
   const levelDisplay = document.getElementById("level-display");
+  const alignedDisplay = document.getElementById("aligned-display");
   const movesDisplay = document.getElementById("moves-display");
   const parDisplay = document.getElementById("par-display");
   const winOverlay = document.getElementById("win-overlay");
@@ -156,7 +157,9 @@
 
   function updateHUD() {
     const lvl = LEVELS[currentLevelIdx];
+    const alignedCount = lvl.outerStars.filter((s) => isRayAligned(s)).length;
     levelDisplay.textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
+    alignedDisplay.textContent = `${alignedCount} / ${lvl.outerStars.length}`;
     movesDisplay.textContent = String(moves);
     parDisplay.textContent = String(lvl.par);
   }
@@ -375,7 +378,29 @@
     }
     ctx.restore();
 
-    // 3. Filaments for aligned rays
+    // 3. Target star pattern & filaments for aligned rays
+    if (lvl.outerStars.length >= 2) {
+      ctx.save();
+      ctx.strokeStyle = levelWon ? "rgba(142, 246, 255, 0.75)" : "rgba(255, 217, 125, 0.14)";
+      ctx.lineWidth = levelWon ? 2.2 : 1.2;
+      if (!levelWon) ctx.setLineDash([5, 6]);
+      if (levelWon) {
+        ctx.shadowColor = "#8ef6ff";
+        ctx.shadowBlur = 14;
+      }
+      ctx.beginPath();
+      lvl.outerStars.forEach((slot, i) => {
+        const angle = slot * STEP_RAD - Math.PI / 2;
+        const ox = CX + Math.cos(angle) * 275;
+        const oy = CY + Math.sin(angle) * 275;
+        if (i === 0) ctx.moveTo(ox, oy);
+        else ctx.lineTo(ox, oy);
+      });
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     lvl.outerStars.forEach((slot) => {
       const aligned = isRayAligned(slot);
       const angle = slot * STEP_RAD - Math.PI / 2;
