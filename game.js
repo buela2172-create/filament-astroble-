@@ -9,6 +9,7 @@
   const movesDisplay = document.getElementById("moves-display");
   const parDisplay = document.getElementById("par-display");
   const timerDisplay = document.getElementById("timer-display");
+  const scoreDisplay = document.getElementById("score-display");
   const heatBar = document.getElementById("heat-bar");
   const winOverlay = document.getElementById("win-overlay");
   const winTitle = document.getElementById("win-title");
@@ -118,6 +119,8 @@
   let empIntervalId = null;
   let heat = 0;
   let elapsedSeconds = 0;
+  let score = 0;
+  let scoredStars = new Set();
 
   function loadLevel(idx) {
     currentLevelIdx = (idx + LEVELS.length) % LEVELS.length;
@@ -126,6 +129,7 @@
     heat = 0;
     elapsedSeconds = 0;
     levelWon = false;
+    scoredStars = new Set();
     clearEmpLock();
     updateHeatBar();
     updateTimerDisplay();
@@ -304,6 +308,7 @@
     alignedDisplay.textContent = `${alignedCount} / ${lvl.outerStars.length}`;
     movesDisplay.textContent = String(moves);
     parDisplay.textContent = String(lvl.par);
+    scoreDisplay.textContent = String(score);
   }
 
   function modSlots(n) {
@@ -325,12 +330,27 @@
 
   function checkWin() {
     const lvl = LEVELS[currentLevelIdx];
+
+    // Award points for newly aligned stars
+    lvl.outerStars.forEach((starSlot) => {
+      if (isRayAligned(starSlot) && !scoredStars.has(starSlot)) {
+        scoredStars.add(starSlot);
+        score += 50;
+      }
+    });
+    scoreDisplay.textContent = String(score);
+
     const allAligned = lvl.outerStars.every((starSlot) => isRayAligned(starSlot));
     if (allAligned && !levelWon) {
       levelWon = true;
+      const parBonus = Math.max(0, (lvl.par - moves) * 50);
+      const completionBonus = 200 + parBonus;
+      score += completionBonus;
+      scoreDisplay.textContent = String(score);
+
       spawnCelebration();
       winTitle.textContent = `Success! ${lvl.name}`;
-      winSummary.textContent = `Target pattern matched in ${moves} moves and ${formatTime(elapsedSeconds)} (Par ${lvl.par}).`;
+      winSummary.textContent = `Matched in ${moves} moves (${formatTime(elapsedSeconds)}) · +${completionBonus} pts · Total: ${score}`;
       setTimeout(() => {
         winOverlay.classList.remove("hidden");
       }, 450);
