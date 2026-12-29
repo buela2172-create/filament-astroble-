@@ -32,6 +32,7 @@
   const prevLevelBtn = document.getElementById("prev-level-btn");
   const resetBtn = document.getElementById("reset-btn");
   const nextNavBtn = document.getElementById("next-nav-btn");
+  const soundBtn = document.getElementById("sound-btn");
   const ringControlsEl = document.getElementById("ring-controls");
 
   const CX = canvas.width / 2;
@@ -121,6 +122,87 @@
   let elapsedSeconds = 0;
   let score = 0;
   let scoredStars = new Set();
+
+  // Web Audio API: Simple ambient background music & button SFX
+  let audioCtx = null;
+  let soundEnabled = true;
+  let musicStarted = false;
+  let musicTimer = null;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) audioCtx = new AudioContextClass();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    if (audioCtx && !musicStarted) {
+      startBackgroundMusic();
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration, type = "sine", volume = 0.08) {
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio || !soundEnabled) return;
+    const osc = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctxAudio.currentTime);
+    gain.gain.setValueAtTime(volume, ctxAudio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctxAudio.destination);
+    osc.start();
+    osc.stop(ctxAudio.currentTime + duration);
+  }
+
+  function playButtonSfx() {
+    playTone(540, 0.08, "triangle", 0.07);
+  }
+
+  function playWinSfx() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      setTimeout(() => playTone(f, 0.35, "sine", 0.09), i * 90);
+    });
+  }
+
+  function startBackgroundMusic() {
+    if (musicStarted || !audioCtx) return;
+    musicStarted = true;
+    const chords = [
+      [220, 277.18, 329.63],
+      [196, 246.94, 293.66],
+      [174.61, 220, 261.63],
+      [164.81, 207.65, 246.94]
+    ];
+    let step = 0;
+    const playChord = () => {
+      if (!soundEnabled || !audioCtx) return;
+      const chord = chords[step % chords.length];
+      chord.forEach((freq) => playTone(freq, 2.4, "sine", 0.022));
+      step += 1;
+    };
+    playChord();
+    musicTimer = setInterval(playChord, 2600);
+  }
+
+  soundBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+    if (soundEnabled) {
+      ensureAudio();
+      playButtonSfx();
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("button") && e.target !== soundBtn) {
+      playButtonSfx();
+    }
+  });
 
   function loadLevel(idx) {
     currentLevelIdx = (idx + LEVELS.length) % LEVELS.length;
@@ -349,6 +431,7 @@
       scoreDisplay.textContent = String(score);
 
       spawnCelebration();
+      playWinSfx();
       winTitle.textContent = `Success! ${lvl.name}`;
       winSummary.textContent = `Matched in ${moves} moves (${formatTime(elapsedSeconds)}) · +${completionBonus} pts · Total: ${score}`;
       setTimeout(() => {
@@ -393,6 +476,7 @@
     if (levelWon || ringIdx < 0 || ringIdx >= ringsState.length) return;
     if (ringIdx === empLockedRingIdx && Date.now() < empUnlockAt) return;
     ringsState[ringIdx].slot = modSlots(ringsState[ringIdx].slot + dir);
+    playButtonSfx();
     moves += 1;
     const heatStep = LEVELS[currentLevelIdx].heatGain || 18;
     heat = Math.min(100, heat + heatStep);
