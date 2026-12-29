@@ -11,6 +11,8 @@
   const timerDisplay = document.getElementById("timer-display");
   const scoreDisplay = document.getElementById("score-display");
   const heatBar = document.getElementById("heat-bar");
+  const progressBar = document.getElementById("progress-bar");
+  const progressText = document.getElementById("progress-text");
   const winOverlay = document.getElementById("win-overlay");
   const winTitle = document.getElementById("win-title");
   const winSummary = document.getElementById("win-summary");
@@ -131,6 +133,7 @@
   let elapsedSeconds = 0;
   let score = 0;
   let scoredStars = new Set();
+  let completedLevels = new Set();
 
   // Web Audio API: Simple ambient background music & button SFX
   let audioCtx = null;
@@ -395,6 +398,14 @@
     }
   }, 1000);
 
+  function updateProgressBar() {
+    const done = completedLevels.size;
+    const total = LEVELS.length;
+    const pct = Math.round((done / total) * 100);
+    progressBar.style.width = `${pct}%`;
+    progressText.textContent = `${done} / ${total} Completed (${pct}%)`;
+  }
+
   function updateHUD() {
     const lvl = LEVELS[currentLevelIdx];
     const alignedCount = lvl.outerStars.filter((s) => isRayAligned(s)).length;
@@ -437,6 +448,8 @@
     const allAligned = lvl.outerStars.every((starSlot) => isRayAligned(starSlot));
     if (allAligned && !levelWon) {
       levelWon = true;
+      completedLevels.add(currentLevelIdx);
+      updateProgressBar();
       const parBonus = Math.max(0, (lvl.par - moves) * 50);
       const completionBonus = 200 + parBonus;
       score += completionBonus;
@@ -569,11 +582,15 @@
   nextNavBtn.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
   victoryReplayBtn.addEventListener("click", () => {
     score = 0;
+    completedLevels.clear();
+    updateProgressBar();
     loadLevel(0);
     showOverlay(null);
   });
   victoryMenuBtn.addEventListener("click", () => {
     score = 0;
+    completedLevels.clear();
+    updateProgressBar();
     victoryOverlay.classList.add("hidden");
     showOverlay(menuOverlay);
   });
