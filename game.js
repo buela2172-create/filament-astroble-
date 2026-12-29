@@ -8,6 +8,7 @@
   const alignedDisplay = document.getElementById("aligned-display");
   const movesDisplay = document.getElementById("moves-display");
   const parDisplay = document.getElementById("par-display");
+  const timerDisplay = document.getElementById("timer-display");
   const heatBar = document.getElementById("heat-bar");
   const winOverlay = document.getElementById("win-overlay");
   const winTitle = document.getElementById("win-title");
@@ -116,15 +117,18 @@
   let empUnlockAt = 0;
   let empIntervalId = null;
   let heat = 0;
+  let elapsedSeconds = 0;
 
   function loadLevel(idx) {
     currentLevelIdx = (idx + LEVELS.length) % LEVELS.length;
     const lvl = LEVELS[currentLevelIdx];
     moves = 0;
     heat = 0;
+    elapsedSeconds = 0;
     levelWon = false;
     clearEmpLock();
     updateHeatBar();
+    updateTimerDisplay();
     winOverlay.classList.add("hidden");
 
     ringsState = lvl.rings.map((r) => ({
@@ -273,6 +277,26 @@
     updateRingControlStates();
   }
 
+  function formatTime(secs) {
+    const m = String(Math.floor(secs / 60)).padStart(2, "0");
+    const s = String(secs % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function updateTimerDisplay() {
+    timerDisplay.textContent = formatTime(elapsedSeconds);
+  }
+
+  setInterval(() => {
+    const isMenuOpen = !menuOverlay.classList.contains("hidden") ||
+      !instructionsOverlay.classList.contains("hidden") ||
+      !levelsOverlay.classList.contains("hidden");
+    if (!levelWon && !isMenuOpen) {
+      elapsedSeconds += 1;
+      updateTimerDisplay();
+    }
+  }, 1000);
+
   function updateHUD() {
     const lvl = LEVELS[currentLevelIdx];
     const alignedCount = lvl.outerStars.filter((s) => isRayAligned(s)).length;
@@ -306,7 +330,7 @@
       levelWon = true;
       spawnCelebration();
       winTitle.textContent = `Success! ${lvl.name}`;
-      winSummary.textContent = `Target pattern matched in ${moves} moves (Par ${lvl.par}).`;
+      winSummary.textContent = `Target pattern matched in ${moves} moves and ${formatTime(elapsedSeconds)} (Par ${lvl.par}).`;
       setTimeout(() => {
         winOverlay.classList.remove("hidden");
       }, 450);
