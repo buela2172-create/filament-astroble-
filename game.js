@@ -232,8 +232,8 @@
     if (allAligned && !levelWon) {
       levelWon = true;
       spawnCelebration();
-      winTitle.textContent = `${lvl.name} Aligned`;
-      winSummary.textContent = `Completed in ${moves} moves (Par ${lvl.par}).`;
+      winTitle.textContent = `Success! ${lvl.name}`;
+      winSummary.textContent = `Target pattern matched in ${moves} moves (Par ${lvl.par}).`;
       setTimeout(() => {
         winOverlay.classList.remove("hidden");
       }, 450);
