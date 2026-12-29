@@ -32,6 +32,46 @@
     <main class="stage-wrap">
       <canvas id="game-canvas" width="760" height="620" aria-label="Filament Astrouble game board"></canvas>
 
+      <div id="menu-overlay" class="overlay" role="dialog" aria-label="Main Menu">
+        <div class="overlay-card menu-card">
+          <div class="overlay-badge">Celestial Strategy Puzzle</div>
+          <h2>Filament Astrouble</h2>
+          <p class="menu-tagline">Align the golden astrolabe rings to awaken the stars.</p>
+          <div class="menu-buttons">
+            <button id="start-game-btn" class="btn btn-primary btn-lg">Start Game</button>
+            <button id="level-select-btn" class="btn btn-secondary btn-lg">Level Selection</button>
+            <button id="instructions-btn" class="btn btn-secondary btn-lg">Instructions</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="instructions-overlay" class="overlay hidden" role="dialog" aria-label="Instructions">
+        <div class="overlay-card">
+          <div class="overlay-badge">How to Play</div>
+          <h2>Astrolabe Guide</h2>
+          <ul class="instructions-list">
+            <li><strong>Rotate Rings:</strong> Click any golden ring to rotate it clockwise. Right-click or <kbd>Shift</kbd>+Click to rotate counter-clockwise.</li>
+            <li><strong>Align Prism Nodes:</strong> Line up the golden prism nodes on every ring with the outer glowing stars.</li>
+            <li><strong>Weave Filaments:</strong> When a radial path aligns, a luminous starlight filament connects the core to the star.</li>
+            <li><strong>Beat Par:</strong> Illuminate all stars in as few moves as possible.</li>
+          </ul>
+          <div class="overlay-actions">
+            <button id="instructions-back-btn" class="btn btn-primary">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="levels-overlay" class="overlay hidden" role="dialog" aria-label="Level Selection">
+        <div class="overlay-card levels-card">
+          <div class="overlay-badge">Constellations</div>
+          <h2>Select Level</h2>
+          <div id="levels-grid" class="levels-grid"></div>
+          <div class="overlay-actions">
+            <button id="levels-back-btn" class="btn btn-secondary">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
       <div id="win-overlay" class="overlay hidden" role="dialog" aria-live="polite">
         <div class="overlay-card">
           <div class="overlay-badge">Constellation Aligned</div>
@@ -47,6 +87,7 @@
 
     <footer class="controls-bar">
       <div class="level-nav">
+        <button id="menu-btn" class="btn btn-secondary" title="Open main menu">Menu</button>
         <button id="prev-level-btn" class="btn btn-secondary" title="Previous level">Prev</button>
         <button id="reset-btn" class="btn btn-secondary" title="Reset current level">Reset</button>
         <button id="next-nav-btn" class="btn btn-secondary" title="Next level">Next</button>

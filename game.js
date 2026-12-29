@@ -9,6 +9,18 @@
   const winTitle = document.getElementById("win-title");
   const winSummary = document.getElementById("win-summary");
 
+  const menuOverlay = document.getElementById("menu-overlay");
+  const instructionsOverlay = document.getElementById("instructions-overlay");
+  const levelsOverlay = document.getElementById("levels-overlay");
+  const levelsGrid = document.getElementById("levels-grid");
+
+  const startGameBtn = document.getElementById("start-game-btn");
+  const levelSelectBtn = document.getElementById("level-select-btn");
+  const instructionsBtn = document.getElementById("instructions-btn");
+  const instructionsBackBtn = document.getElementById("instructions-back-btn");
+  const levelsBackBtn = document.getElementById("levels-back-btn");
+  const menuBtn = document.getElementById("menu-btn");
+
   const nextLevelBtn = document.getElementById("next-level-btn");
   const replayBtn = document.getElementById("replay-btn");
   const prevLevelBtn = document.getElementById("prev-level-btn");
@@ -231,6 +243,44 @@
   prevLevelBtn.addEventListener("click", () => loadLevel(currentLevelIdx - 1));
   resetBtn.addEventListener("click", () => loadLevel(currentLevelIdx));
   nextNavBtn.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
+
+  function showOverlay(target) {
+    [menuOverlay, instructionsOverlay, levelsOverlay].forEach((el) => {
+      el.classList.toggle("hidden", el !== target);
+    });
+  }
+
+  function buildLevelGrid() {
+    levelsGrid.innerHTML = "";
+    LEVELS.forEach((lvl, idx) => {
+      const tile = document.createElement("button");
+      tile.className = "level-tile";
+      tile.innerHTML = `
+        <div class="tile-num">Constellation ${idx + 1}</div>
+        <div class="tile-name">${lvl.name}</div>
+        <div class="tile-par">Par ${lvl.par} moves · ${lvl.rings.length} rings</div>
+      `;
+      tile.addEventListener("click", () => {
+        loadLevel(idx);
+        showOverlay(null);
+      });
+      levelsGrid.appendChild(tile);
+    });
+  }
+
+  startGameBtn.addEventListener("click", () => {
+    loadLevel(0);
+    showOverlay(null);
+  });
+
+  instructionsBtn.addEventListener("click", () => showOverlay(instructionsOverlay));
+  instructionsBackBtn.addEventListener("click", () => showOverlay(menuOverlay));
+  levelSelectBtn.addEventListener("click", () => {
+    buildLevelGrid();
+    showOverlay(levelsOverlay);
+  });
+  levelsBackBtn.addEventListener("click", () => showOverlay(menuOverlay));
+  menuBtn.addEventListener("click", () => showOverlay(menuOverlay));
 
   function drawStar(x, y, radius, glowColor, coreColor, pulse = 1) {
     ctx.save();
