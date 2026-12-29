@@ -353,7 +353,7 @@
     updateHUD();
     updateRingControlStates();
     checkWin();
-    if (!levelWon && moves % 3 === 0) {
+    if (!levelWon && currentLevelIdx >= 2 && moves % 3 === 0) {
       triggerEmpLock();
     }
   }
