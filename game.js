@@ -22,6 +22,7 @@
   const menuOverlay = document.getElementById("menu-overlay");
   const instructionsOverlay = document.getElementById("instructions-overlay");
   const levelsOverlay = document.getElementById("levels-overlay");
+  const pauseOverlay = document.getElementById("pause-overlay");
   const levelsGrid = document.getElementById("levels-grid");
 
   const startGameBtn = document.getElementById("start-game-btn");
@@ -30,6 +31,9 @@
   const instructionsBackBtn = document.getElementById("instructions-back-btn");
   const levelsBackBtn = document.getElementById("levels-back-btn");
   const menuBtn = document.getElementById("menu-btn");
+  const pauseBtn = document.getElementById("pause-btn");
+  const resumeBtn = document.getElementById("resume-btn");
+  const pauseMenuBtn = document.getElementById("pause-menu-btn");
 
   const nextLevelBtn = document.getElementById("next-level-btn");
   const replayBtn = document.getElementById("replay-btn");
@@ -221,6 +225,7 @@
     updateTimerDisplay();
     winOverlay.classList.add("hidden");
     victoryOverlay.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
 
     ringsState = lvl.rings.map((r) => ({
       radius: r.radius,
@@ -381,7 +386,8 @@
   setInterval(() => {
     const isMenuOpen = !menuOverlay.classList.contains("hidden") ||
       !instructionsOverlay.classList.contains("hidden") ||
-      !levelsOverlay.classList.contains("hidden");
+      !levelsOverlay.classList.contains("hidden") ||
+      !pauseOverlay.classList.contains("hidden");
     if (!levelWon && !isMenuOpen) {
       elapsedSeconds += 1;
       updateTimerDisplay();
@@ -572,7 +578,7 @@
   });
 
   function showOverlay(target) {
-    [menuOverlay, instructionsOverlay, levelsOverlay].forEach((el) => {
+    [menuOverlay, instructionsOverlay, levelsOverlay, pauseOverlay].forEach((el) => {
       el.classList.toggle("hidden", el !== target);
     });
   }
@@ -608,6 +614,13 @@
   });
   levelsBackBtn.addEventListener("click", () => showOverlay(menuOverlay));
   menuBtn.addEventListener("click", () => showOverlay(menuOverlay));
+  pauseBtn.addEventListener("click", () => {
+    if (!levelWon && menuOverlay.classList.contains("hidden")) {
+      showOverlay(pauseOverlay);
+    }
+  });
+  resumeBtn.addEventListener("click", () => showOverlay(null));
+  pauseMenuBtn.addEventListener("click", () => showOverlay(menuOverlay));
 
   function drawStar(x, y, radius, glowColor, coreColor, pulse = 1) {
     ctx.save();

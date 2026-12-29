@@ -95,6 +95,18 @@
         </div>
       </div>
 
+      <div id="pause-overlay" class="overlay hidden" role="dialog" aria-label="Game Paused">
+        <div class="overlay-card">
+          <div class="overlay-badge">Game Paused</div>
+          <h2>Astrolabe Halted</h2>
+          <p>Take a breath—the stars will wait.</p>
+          <div class="overlay-actions">
+            <button id="resume-btn" class="btn btn-primary">Resume</button>
+            <button id="pause-menu-btn" class="btn btn-secondary">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
       <div id="win-overlay" class="overlay hidden" role="dialog" aria-live="polite">
         <div class="overlay-card">
           <div class="overlay-badge">Success! Target Pattern Matched</div>
@@ -125,6 +137,7 @@
     <footer class="controls-bar">
       <div class="level-nav">
         <button id="menu-btn" class="btn btn-secondary" title="Open main menu">Menu</button>
+        <button id="pause-btn" class="btn btn-secondary" title="Pause game">Pause</button>
         <button id="prev-level-btn" class="btn btn-secondary" title="Previous level">Prev</button>
         <button id="reset-btn" class="btn btn-secondary" title="Reset current level">Reset</button>
         <button id="next-nav-btn" class="btn btn-secondary" title="Next level">Next</button>
