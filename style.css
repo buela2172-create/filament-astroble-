@@ -316,3 +316,37 @@ kbd {
   font-size: 0.76rem;
   color: var(--text-muted);
 }
+
+.ring-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border-gold);
+  border-radius: 12px;
+}
+
+.ring-control-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(6, 9, 20, 0.75);
+  border: 1px solid var(--border-gold);
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+
+.ring-control-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--gold-bright);
+  margin-right: 2px;
+}
+
+.btn-arrow {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  line-height: 1;
+}

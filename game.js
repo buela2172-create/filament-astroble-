@@ -26,6 +26,7 @@
   const prevLevelBtn = document.getElementById("prev-level-btn");
   const resetBtn = document.getElementById("reset-btn");
   const nextNavBtn = document.getElementById("next-nav-btn");
+  const ringControlsEl = document.getElementById("ring-controls");
 
   const CX = canvas.width / 2;
   const CY = canvas.height / 2;
@@ -122,7 +123,35 @@
       nodes: [...r.nodes]
     }));
 
+    buildRingControls();
     updateHUD();
+  }
+
+  function buildRingControls() {
+    ringControlsEl.innerHTML = "";
+    ringsState.forEach((_, idx) => {
+      const group = document.createElement("div");
+      group.className = "ring-control-group";
+
+      const label = document.createElement("span");
+      label.className = "ring-control-label";
+      label.textContent = `Ring ${idx + 1}`;
+
+      const ccwBtn = document.createElement("button");
+      ccwBtn.className = "btn btn-secondary btn-arrow";
+      ccwBtn.textContent = "◀";
+      ccwBtn.title = `Rotate Ring ${idx + 1} counter-clockwise`;
+      ccwBtn.addEventListener("click", () => rotateRing(idx, -1));
+
+      const cwBtn = document.createElement("button");
+      cwBtn.className = "btn btn-secondary btn-arrow";
+      cwBtn.textContent = "▶";
+      cwBtn.title = `Rotate Ring ${idx + 1} clockwise`;
+      cwBtn.addEventListener("click", () => rotateRing(idx, 1));
+
+      group.append(label, ccwBtn, cwBtn);
+      ringControlsEl.appendChild(group);
+    });
   }
 
   function updateHUD() {
