@@ -8,6 +8,7 @@
   const alignedDisplay = document.getElementById("aligned-display");
   const movesDisplay = document.getElementById("moves-display");
   const parDisplay = document.getElementById("par-display");
+  const heatBar = document.getElementById("heat-bar");
   const winOverlay = document.getElementById("win-overlay");
   const winTitle = document.getElementById("win-title");
   const winSummary = document.getElementById("win-summary");
@@ -114,13 +115,16 @@
   let empLockedRingIdx = -1;
   let empUnlockAt = 0;
   let empIntervalId = null;
+  let heat = 0;
 
   function loadLevel(idx) {
     currentLevelIdx = (idx + LEVELS.length) % LEVELS.length;
     const lvl = LEVELS[currentLevelIdx];
     moves = 0;
+    heat = 0;
     levelWon = false;
     clearEmpLock();
+    updateHeatBar();
     winOverlay.classList.add("hidden");
 
     ringsState = lvl.rings.map((r) => ({
@@ -330,11 +334,24 @@
     });
   }
 
+  function updateHeatBar() {
+    heatBar.style.width = `${Math.min(100, Math.max(0, heat))}%`;
+  }
+
+  setInterval(() => {
+    if (heat > 0) {
+      heat = Math.max(0, heat - 2);
+      updateHeatBar();
+    }
+  }, 150);
+
   function rotateRing(ringIdx, dir) {
     if (levelWon || ringIdx < 0 || ringIdx >= ringsState.length) return;
     if (ringIdx === empLockedRingIdx && Date.now() < empUnlockAt) return;
     ringsState[ringIdx].slot = modSlots(ringsState[ringIdx].slot + dir);
     moves += 1;
+    heat = Math.min(100, heat + 18);
+    updateHeatBar();
     updateHUD();
     updateRingControlStates();
     checkWin();
