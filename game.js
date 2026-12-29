@@ -1,0 +1,411 @@
+(() => {
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+
+  const levelDisplay = document.getElementById("level-display");
+  const movesDisplay = document.getElementById("moves-display");
+  const parDisplay = document.getElementById("par-display");
+  const winOverlay = document.getElementById("win-overlay");
+  const winTitle = document.getElementById("win-title");
+  const winSummary = document.getElementById("win-summary");
+
+  const nextLevelBtn = document.getElementById("next-level-btn");
+  const replayBtn = document.getElementById("replay-btn");
+  const prevLevelBtn = document.getElementById("prev-level-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const nextNavBtn = document.getElementById("next-nav-btn");
+
+  const CX = canvas.width / 2;
+  const CY = canvas.height / 2;
+
+  // 8 angular slots (45 deg each)
+  const SLOTS = 8;
+  const STEP_RAD = (Math.PI * 2) / SLOTS;
+
+  // Handcrafted constellations:
+  // targetRay: radial angles (in slot indices 0..7) that must be aligned from center to outer star
+  // rings: { radius, startSlot, nodes: [slotOffsets] }
+  // outerStars: [slotIndex] fixed glowing stars on the celestial rim
+  const LEVELS = [
+    {
+      name: "Twin Meridian",
+      par: 3,
+      outerStars: [0, 4],
+      rings: [
+        { radius: 95, startSlot: 2, nodes: [0, 4] },
+        { radius: 165, startSlot: 1, nodes: [0, 4] }
+      ]
+    },
+    {
+      name: "Triad of Dawn",
+      par: 4,
+      outerStars: [0, 3, 6],
+      rings: [
+        { radius: 90, startSlot: 3, nodes: [0, 3, 6] },
+        { radius: 155, startSlot: 5, nodes: [0, 3, 6] },
+        { radius: 220, startSlot: 1, nodes: [0, 3, 6] }
+      ]
+    },
+    {
+      name: "Astrolabe Cross",
+      par: 5,
+      outerStars: [0, 2, 4, 6],
+      rings: [
+        { radius: 85, startSlot: 1, nodes: [0, 2, 4, 6] },
+        { radius: 145, startSlot: 3, nodes: [0, 2, 4, 6] },
+        { radius: 205, startSlot: 5, nodes: [0, 2, 4, 6] }
+      ]
+    },
+    {
+      name: "The Golden Crown",
+      par: 6,
+      outerStars: [1, 3, 5, 7],
+      rings: [
+        { radius: 80, startSlot: 4, nodes: [1, 3, 5, 7] },
+        { radius: 135, startSlot: 2, nodes: [1, 3, 5, 7] },
+        { radius: 190, startSlot: 6, nodes: [1, 3, 5, 7] },
+        { radius: 245, startSlot: 3, nodes: [1, 3, 5, 7] }
+      ]
+    },
+    {
+      name: "CelestialNexus",
+      par: 7,
+      outerStars: [0, 1, 3, 4, 6],
+      rings: [
+        { radius: 80, startSlot: 2, nodes: [0, 1, 3, 4, 6] },
+        { radius: 135, startSlot: 5, nodes: [0, 1, 3, 4, 6] },
+        { radius: 190, startSlot: 7, nodes: [0, 1, 3, 4, 6] },
+        { radius: 245, startSlot: 4, nodes: [0, 1, 3, 4, 6] }
+      ]
+    }
+  ];
+
+  // Background twinkling stars
+  const bgStars = Array.from({ length: 110 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 1.6 + 0.4,
+    phase: Math.random() * Math.PI * 2,
+    speed: Math.random() * 0.02 + 0.008
+  }));
+
+  let currentLevelIdx = 0;
+  let moves = 0;
+  let hoveredRingIdx = -1;
+  let levelWon = false;
+  let ringsState = [];
+  let particles = [];
+
+  function loadLevel(idx) {
+    currentLevelIdx = (idx + LEVELS.length) % LEVELS.length;
+    const lvl = LEVELS[currentLevelIdx];
+    moves = 0;
+    levelWon = false;
+    winOverlay.classList.add("hidden");
+
+    ringsState = lvl.rings.map((r) => ({
+      radius: r.radius,
+      slot: r.startSlot,
+      visualAngle: r.startSlot * STEP_RAD,
+      nodes: [...r.nodes]
+    }));
+
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const lvl = LEVELS[currentLevelIdx];
+    levelDisplay.textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
+    movesDisplay.textContent = String(moves);
+    parDisplay.textContent = String(lvl.par);
+  }
+
+  function modSlots(n) {
+    return ((n % SLOTS) + SLOTS) % SLOTS;
+  }
+
+  function isRayAligned(starSlot) {
+    return ringsState.every((ring) =>
+      ring.nodes.some((offset) => modSlots(ring.slot + offset) === starSlot)
+    );
+  }
+
+  function checkWin() {
+    const lvl = LEVELS[currentLevelIdx];
+    const allAligned = lvl.outerStars.every((starSlot) => isRayAligned(starSlot));
+    if (allAligned && !levelWon) {
+      levelWon = true;
+      spawnCelebration();
+      winTitle.textContent = `${lvl.name} Aligned`;
+      winSummary.textContent = `Completed in ${moves} moves (Par ${lvl.par}).`;
+      setTimeout(() => {
+        winOverlay.classList.remove("hidden");
+      }, 450);
+    }
+  }
+
+  function spawnCelebration() {
+    const lvl = LEVELS[currentLevelIdx];
+    lvl.outerStars.forEach((slot) => {
+      const angle = slot * STEP_RAD - Math.PI / 2;
+      const sx = CX + Math.cos(angle) * 275;
+      const sy = CY + Math.sin(angle) * 275;
+      for (let i = 0; i < 16; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = Math.random() * 2.5 + 0.8;
+        particles.push({
+          x: sx,
+          y: sy,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 1,
+          color: Math.random() > 0.4 ? "#ffd97d" : "#8ef6ff"
+        });
+      }
+    });
+  }
+
+  function rotateRing(ringIdx, dir) {
+    if (levelWon || ringIdx < 0 || ringIdx >= ringsState.length) return;
+    ringsState[ringIdx].slot = modSlots(ringsState[ringIdx].slot + dir);
+    moves += 1;
+    updateHUD();
+    checkWin();
+  }
+
+  function getRingAtPoint(x, y) {
+    const dx = x - CX;
+    const dy = y - CY;
+    const dist = Math.hypot(dx, dy);
+    let bestIdx = -1;
+    let bestDiff = 26; // hit tolerance in px
+
+    ringsState.forEach((ring, idx) => {
+      const diff = Math.abs(dist - ring.radius);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = idx;
+      }
+    });
+    return bestIdx;
+  }
+
+  function canvasCoords(evt) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (evt.clientX - rect.left) * scaleX,
+      y: (evt.clientY - rect.top) * scaleY
+    };
+  }
+
+  canvas.addEventListener("mousemove", (evt) => {
+    const { x, y } = canvasCoords(evt);
+    hoveredRingIdx = getRingAtPoint(x, y);
+  });
+
+  canvas.addEventListener("mouseleave", () => {
+    hoveredRingIdx = -1;
+  });
+
+  canvas.addEventListener("click", (evt) => {
+    const { x, y } = canvasCoords(evt);
+    const idx = getRingAtPoint(x, y);
+    if (idx !== -1) {
+      rotateRing(idx, evt.shiftKey ? -1 : 1);
+    }
+  });
+
+  canvas.addEventListener("contextmenu", (evt) => {
+    evt.preventDefault();
+    const { x, y } = canvasCoords(evt);
+    const idx = getRingAtPoint(x, y);
+    if (idx !== -1) {
+      rotateRing(idx, -1);
+    }
+  });
+
+  nextLevelBtn.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
+  replayBtn.addEventListener("click", () => loadLevel(currentLevelIdx));
+  prevLevelBtn.addEventListener("click", () => loadLevel(currentLevelIdx - 1));
+  resetBtn.addEventListener("click", () => loadLevel(currentLevelIdx));
+  nextNavBtn.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
+
+  function drawStar(x, y, radius, glowColor, coreColor, pulse = 1) {
+    ctx.save();
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, radius * 2.8 * pulse);
+    grad.addColorStop(0, coreColor);
+    grad.addColorStop(0.35, glowColor);
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 2.8 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4-point starflare
+    ctx.fillStyle = coreColor;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const r = i % 2 === 0 ? radius * 1.45 : radius * 0.42;
+      const a = (i * Math.PI) / 4;
+      const px = x + Math.cos(a) * r;
+      const py = y + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function render(time) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 1. Twinkling background stars
+    bgStars.forEach((s) => {
+      s.phase += s.speed;
+      const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(s.phase));
+      ctx.fillStyle = `rgba(210, 228, 255, ${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    const lvl = LEVELS[currentLevelIdx];
+
+    // 2. Outer celestial rim
+    ctx.save();
+    ctx.strokeStyle = "rgba(212, 164, 72, 0.22)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 8]);
+    ctx.beginPath();
+    ctx.arc(CX, CY, 275, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Filaments for aligned rays
+    lvl.outerStars.forEach((slot) => {
+      const aligned = isRayAligned(slot);
+      const angle = slot * STEP_RAD - Math.PI / 2;
+      const ox = CX + Math.cos(angle) * 275;
+      const oy = CY + Math.sin(angle) * 275;
+
+      if (aligned) {
+        ctx.save();
+        ctx.strokeStyle = "#8ef6ff";
+        ctx.shadowColor = "#8ef6ff";
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(CX, CY);
+        ctx.lineTo(ox, oy);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.strokeStyle = "rgba(142, 246, 255, 0.08)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(CX, CY);
+        ctx.lineTo(ox, oy);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    // 4. Golden astrolabe rings
+    ringsState.forEach((ring, idx) => {
+      const targetAngle = ring.slot * STEP_RAD;
+      // Smooth angular interpolation
+      let diff = targetAngle - ring.visualAngle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      ring.visualAngle += diff * 0.2;
+
+      const isHovered = idx === hoveredRingIdx && !levelWon;
+
+      ctx.save();
+      ctx.translate(CX, CY);
+      ctx.rotate(ring.visualAngle);
+
+      // Ring body
+      ctx.strokeStyle = isHovered ? "#ffd97d" : "#c79438";
+      ctx.lineWidth = isHovered ? 5 : 3.5;
+      ctx.shadowColor = isHovered ? "rgba(255, 217, 125, 0.6)" : "rgba(212, 164, 72, 0.25)";
+      ctx.shadowBlur = isHovered ? 14 : 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Engraved degree ticks
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(255, 217, 125, 0.35)";
+      ctx.lineWidth = 1;
+      for (let t = 0; t < 24; t++) {
+        const a = (t * Math.PI * 2) / 24;
+        const inner = ring.radius - (t % 3 === 0 ? 7 : 4);
+        const outer = ring.radius + (t % 3 === 0 ? 7 : 4);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+        ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
+        ctx.stroke();
+      }
+
+      // Prism nodes on the ring
+      ring.nodes.forEach((offset) => {
+        const a = offset * STEP_RAD - Math.PI / 2;
+        const nx = Math.cos(a) * ring.radius;
+        const ny = Math.sin(a) * ring.radius;
+        ctx.fillStyle = "#ffd97d";
+        ctx.beginPath();
+        ctx.arc(nx, ny, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#1a1306";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      ctx.restore();
+    });
+
+    // 5. Outer glowing stars
+    const pulse = 1 + 0.08 * Math.sin(time * 0.004);
+    lvl.outerStars.forEach((slot) => {
+      const aligned = isRayAligned(slot);
+      const angle = slot * STEP_RAD - Math.PI / 2;
+      const sx = CX + Math.cos(angle) * 275;
+      const sy = CY + Math.sin(angle) * 275;
+      drawStar(
+        sx,
+        sy,
+        aligned ? 11 : 8,
+        aligned ? "rgba(142, 246, 255, 0.75)" : "rgba(255, 217, 125, 0.45)",
+        aligned ? "#ffffff" : "#ffd97d",
+        pulse
+      );
+    });
+
+    // 6. Central astrolabe sun/core star
+    drawStar(CX, CY, 13, "rgba(255, 217, 125, 0.75)", "#fff7dc", pulse);
+
+    // 7. Celebration particles
+    particles = particles.filter((p) => p.life > 0.02);
+    particles.forEach((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life *= 0.94;
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = p.life;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+
+    requestAnimationFrame(render);
+  }
+
+  loadLevel(0);
+  requestAnimationFrame(render);
+})();
