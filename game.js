@@ -1,6 +1,8 @@
 (() => {
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
+  const targetCanvas = document.getElementById("target-canvas");
+  const tCtx = targetCanvas.getContext("2d");
 
   const levelDisplay = document.getElementById("level-display");
   const alignedDisplay = document.getElementById("aligned-display");
@@ -125,7 +127,57 @@
     }));
 
     buildRingControls();
+    drawTargetReference();
     updateHUD();
+  }
+
+  function drawTargetReference() {
+    const w = targetCanvas.width;
+    const h = targetCanvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const r = 38;
+    const lvl = LEVELS[currentLevelIdx];
+
+    tCtx.clearRect(0, 0, w, h);
+
+    // Subtle reference ring
+    tCtx.strokeStyle = "rgba(212, 164, 72, 0.28)";
+    tCtx.lineWidth = 1;
+    tCtx.beginPath();
+    tCtx.arc(cx, cy, r, 0, Math.PI * 2);
+    tCtx.stroke();
+
+    // Target constellation lines
+    tCtx.strokeStyle = "rgba(142, 246, 255, 0.65)";
+    tCtx.lineWidth = 1.5;
+    tCtx.beginPath();
+    lvl.outerStars.forEach((slot, i) => {
+      const a = slot * STEP_RAD - Math.PI / 2;
+      const sx = cx + Math.cos(a) * r;
+      const sy = cy + Math.sin(a) * r;
+      if (i === 0) tCtx.moveTo(sx, sy);
+      else tCtx.lineTo(sx, sy);
+    });
+    tCtx.closePath();
+    tCtx.stroke();
+
+    // Target star dots
+    lvl.outerStars.forEach((slot) => {
+      const a = slot * STEP_RAD - Math.PI / 2;
+      const sx = cx + Math.cos(a) * r;
+      const sy = cy + Math.sin(a) * r;
+      tCtx.fillStyle = "#ffd97d";
+      tCtx.beginPath();
+      tCtx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+      tCtx.fill();
+    });
+
+    // Center dot
+    tCtx.fillStyle = "#fff7dc";
+    tCtx.beginPath();
+    tCtx.arc(cx, cy, 3, 0, Math.PI * 2);
+    tCtx.fill();
   }
 
   function buildRingControls() {
